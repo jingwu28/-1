@@ -139,7 +139,7 @@ enum CaptionRenderer {
         func text(fill: Bool) -> NSAttributedString {
             let s = NSMutableAttributedString()
             for (i, w) in words.enumerated() {
-                if i > 0 {
+                if i > 0, CJKText.spaced(words[i - 1], w) {
                     var attrs: [NSAttributedString.Key: Any] = [.font: base]
                     if tracking == nil { attrs[.kern] = gap }
                     s.append(NSAttributedString(string: " ", attributes: attrs))

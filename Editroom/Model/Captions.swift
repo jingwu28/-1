@@ -105,7 +105,7 @@ struct CaptionBlock: Hashable, Identifiable {
     var end: Double
     var words: [Word]
 
-    var text: String { words.map(\.text).joined(separator: " ") }
+    var text: String { CJKText.join(words.map(\.text)) }
 
     /// The words in the file the caption stands for, in order.
     var covered: [Double] {
@@ -165,7 +165,7 @@ extension Project {
     /// word takes the whole text and the rest join it, so the caption keeps its time and the new words share
     /// it out. Empty text leaves them all out.
     mutating func setCaptionText(_ block: CaptionBlock, to text: String) {
-        let new = text.split(whereSeparator: \.isWhitespace).map(String.init)
+        let new = CJKText.words(text, like: block.words.map(\.text))
         let said = block.covered
         // Kept by what was heard: a file's recordings each have their own words.
         let heard = clip(block.clipID)?.soundID ?? block.assetID
@@ -180,7 +180,7 @@ extension Project {
             // Every word set, so words an earlier edit left out or joined come back.
             for (source, t) in zip(said, new) { set(source, t) }
         } else {
-            for (i, source) in said.enumerated() { set(source, i == 0 ? new.joined(separator: " ") : "", merged: i > 0) }
+            for (i, source) in said.enumerated() { set(source, i == 0 ? CJKText.join(new) : "", merged: i > 0) }
         }
         if captionFixes == nil { captionFixes = [:] }
         captionFixes?[heard] = fixes.sorted { $0.start < $1.start }
@@ -192,6 +192,8 @@ extension Project {
 enum CaptionLayout {
     /// Longest phrase, in characters, and longest time on screen.
     static let maxChars = 26
+    /// The same for Chinese and Japanese, whose characters each count as two: 12 of them.
+    static let maxCJKWidth = 24
     static let maxSeconds = 2.6
     /// A pause this long starts a new caption.
     static let pause = 0.5
@@ -218,13 +220,32 @@ enum CaptionLayout {
         var ends: [Int] = []
         var total = 0
         for (i, w) in run.enumerated() {
-            total += w.text.count + (i > 0 ? 1 : 0)
+            total += CJKText.width(w.text) + (i > 0 && CJKText.spaced(run[i - 1].text, w.text) ? 1 : 0)
             ends.append(total)
         }
-        let byChars = Int((Double(total) / Double(maxChars)).rounded(.up))
+        let cjk = run.contains { CJKText.hasIdeographs($0.text) }
+        let byChars = Int((Double(total) / Double(cjk ? maxCJKWidth : maxChars)).rounded(.up))
         let byTime = Int(((last.end - first.start) / maxSeconds).rounded(.up))
         let n = min(run.count, max(1, byChars, byTime))
         guard n > 1 else { return [run] }
+        let out = cut(run, into: n, ends: ends, cjk: cjk)
+        // A Chinese caption a few characters over is a line too wide on a vertical video: one or two more
+        // phrases, if that brings them all in.
+        guard cjk, !fits(out) else { return out }
+        for more in stride(from: n + 1, through: min(n + 2, run.count), by: 1) {
+            let shorter = cut(run, into: more, ends: ends, cjk: cjk)
+            if fits(shorter) { return shorter }
+        }
+        return out
+    }
+
+    private static func fits(_ phrases: [[CaptionBlock.Word]]) -> Bool {
+        phrases.allSatisfy { CJKText.width(CJKText.join($0.map(\.text))) <= maxCJKWidth + 4 }
+    }
+
+    /// The run in `n` phrases; `ends` is the room taken up to the end of each word.
+    private static func cut(_ run: [CaptionBlock.Word], into n: Int, ends: [Int], cjk: Bool) -> [[CaptionBlock.Word]] {
+        let total = ends.last ?? 0
         var cuts: [Int] = []
         var from = 0
         for k in 1..<n {
@@ -234,7 +255,7 @@ enum CaptionLayout {
             var best: Int?, bestScore = Double.infinity
             for i in from...(run.count - (n - k) - 1) where run[i].source != run[i + 1].source {
                 var score = abs(Double(ends[i]) - target)
-                if run[i].text.hasSuffix(",") { score -= 6 }
+                if CJKText.pauses(run[i].text) { score -= cjk ? 10 : 6 }
                 if score < bestScore { bestScore = score; best = i }
             }
             guard let best else { break }
@@ -275,12 +296,13 @@ enum CaptionLayout {
             guard !text.trimmingCharacters(in: .whitespaces).isEmpty, b > a else { continue }
             entries.append(CaptionBlock.Word(start: a, end: b, text: text, source: w.start, covers: [w.start]))
         }
-        // A retyped word with several words in it: they share its time, by length.
+        // A retyped word with several words in it: they share its time, by length. A whole phrase retyped in
+        // Chinese has no spaces to find them by, so it goes by character.
         var heard: [CaptionBlock.Word] = []
         for e in entries {
-            let parts = e.text.split(whereSeparator: \.isWhitespace).map(String.init)
+            let parts = e.covers.count > 1 ? CJKText.units(e.text) : e.text.split(whereSeparator: \.isWhitespace).map(String.init)
             guard parts.count > 1 else { heard.append(e); continue }
-            let weights = parts.map { Double($0.count + 1) }
+            let weights = parts.map { Double(CJKText.width($0) + 1) }
             let total = weights.reduce(0, +)
             var t = e.start
             for (part, wt) in zip(parts, weights) {
@@ -295,7 +317,7 @@ enum CaptionLayout {
         var runs: [[CaptionBlock.Word]] = []
         for w in heard {
             if let last = runs.last?.last, w.start - last.end < pause,
-               !(last.text.hasSuffix(".") || last.text.hasSuffix("?") || last.text.hasSuffix("!")) {
+               !CJKText.endsSentence(last.text) {
                 runs[runs.count - 1].append(w)
             } else {
                 runs.append([w])

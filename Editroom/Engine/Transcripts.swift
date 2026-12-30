@@ -18,7 +18,7 @@ struct Transcript: Codable, Equatable {
     var language: String
 
     var isEmpty: Bool { words.isEmpty }
-    var text: String { words.map(\.text).joined(separator: " ") }
+    var text: String { CJKText.join(words.map(\.text)) }
 
     /// Stretches of talking: words closer than `gap` seconds run together.
     func speech(gap: Double = 0.45) -> [(start: Double, end: Double)] {
@@ -37,7 +37,7 @@ struct Transcript: Codable, Equatable {
     func sentences(gap: Double = 0.8) -> [(start: Double, end: Double, text: String)] {
         var out: [(Double, Double, [String])] = []
         for w in words {
-            let ends = out.last?.2.last.map { $0.hasSuffix(".") || $0.hasSuffix("?") || $0.hasSuffix("!") } ?? true
+            let ends = out.last?.2.last.map(CJKText.endsSentence) ?? true
             if let last = out.last, !ends, w.start - last.1 < gap {
                 out[out.count - 1].1 = w.end
                 out[out.count - 1].2.append(w.text)
@@ -45,7 +45,7 @@ struct Transcript: Codable, Equatable {
                 out.append((w.start, w.end, [w.text]))
             }
         }
-        return out.map { (start: $0.0, end: $0.1, text: $0.2.joined(separator: " ")) }
+        return out.map { (start: $0.0, end: $0.1, text: CJKText.join($0.2)) }
     }
 
     /// Whether they say these words, in this order (case and punctuation aside). With `typing`, the last
@@ -64,41 +64,78 @@ struct Transcript: Codable, Equatable {
         return false
     }
 
+    /// Each word as it's searched for, with where it is in `words`. A Chinese word is as many as it has
+    /// characters, since how it was cut into words isn't how it'll be typed.
+    private var searchable: [(token: String, word: Int)] {
+        words.enumerated().flatMap { i, w in
+            let t = Self.tokens(w.text)
+            return (CJKText.hasIdeographs(w.text) ? t : [t.first ?? ""]).map { (token: $0, word: i) }
+        }
+    }
+
+    /// The words (first and last) where they say this, everywhere they do.
+    private func matches(_ phrase: String, typing: Bool) -> [ClosedRange<Int>] {
+        let want = Self.tokens(phrase), have = searchable
+        guard !want.isEmpty, have.count >= want.count else { return [] }
+        var out: [ClosedRange<Int>] = []
+        for i in 0...(have.count - want.count) {
+            let run = have[i..<(i + want.count)]
+            let whole = zip(run.dropLast(), want.dropLast()).allSatisfy { $0.token == $1 }
+            let last = typing ? run.last!.token.hasPrefix(want.last!) : run.last!.token == want.last!
+            if whole && last { out.append(run.first!.word...run.last!.word) }
+        }
+        return out
+    }
+
     /// A few words either side of where they say this, for showing why a clip matched:
     /// ("okay", "guys,", "we're on the way…").
     func snippet(_ phrase: String, typing: Bool = false) -> (before: String, match: String, after: String)? {
-        let want = Self.tokens(phrase)
-        guard !want.isEmpty, words.count >= want.count else { return nil }
-        let have = words.map { Self.tokens($0.text).first ?? "" }
-        for i in 0...(words.count - want.count) {
-            let run = have[i..<(i + want.count)]
-            let whole = zip(run.dropLast(), want.dropLast()).allSatisfy { $0 == $1 }
-            let last = typing ? run.last!.hasPrefix(want.last!) : run.last! == want.last!
-            guard whole && last else { continue }
-            let from = max(0, i - 3), to = min(words.count, i + want.count + 4)
-            let before = words[from..<i].map(\.text).joined(separator: " ")
-            let match = words[i..<(i + want.count)].map(\.text).joined(separator: " ")
-            let after = words[(i + want.count)..<to].map(\.text).joined(separator: " ")
-            return ((from > 0 ? "…" : "") + before, match, after + (to < words.count ? "…" : ""))
-        }
-        return nil
+        guard let hit = matches(phrase, typing: typing).first else { return nil }
+        let from = max(0, hit.lowerBound - 3), to = min(words.count, hit.upperBound + 5)
+        let before = CJKText.join(words[from..<hit.lowerBound].map(\.text))
+        let match = CJKText.join(words[hit].map(\.text))
+        let after = CJKText.join(words[(hit.upperBound + 1)..<to].map(\.text))
+        return ((from > 0 ? "…" : "") + before, match, after + (to < words.count ? "…" : ""))
     }
 
     /// Every place they say these words, with their times in the file and a few words around.
     func occurrences(_ phrase: String) -> [(start: Double, end: Double, context: String)] {
-        let want = Self.tokens(phrase)
-        guard !want.isEmpty, words.count >= want.count else { return [] }
-        let have = words.map { Self.tokens($0.text).first ?? "" }
-        var out: [(Double, Double, String)] = []
-        for i in 0...(words.count - want.count) where Array(have[i..<(i + want.count)]) == want {
-            let from = max(0, i - 4), to = min(words.count, i + want.count + 5)
-            out.append((words[i].start, words[i + want.count - 1].end, words[from..<to].map(\.text).joined(separator: " ")))
+        matches(phrase, typing: false).map { hit in
+            let from = max(0, hit.lowerBound - 4), to = min(words.count, hit.upperBound + 6)
+            return (start: words[hit.lowerBound].start, end: words[hit.upperBound].end,
+                    context: CJKText.join(words[from..<to].map(\.text)))
         }
-        return out.map { (start: $0.0, end: $0.1, context: $0.2) }
     }
 
+    /// Punctuation heard as a word of its own goes on the end of the word before it.
+    static func attachingPunctuation(_ words: [Word]) -> [Word] {
+        var out: [Word] = []
+        for w in words {
+            if CJKText.isPunctuation(w.text), !out.isEmpty {
+                out[out.count - 1].text += w.text
+            } else {
+                out.append(w)
+            }
+        }
+        return out
+    }
+
+    /// The words of some text, for searching: Chinese and Japanese by character.
     static func tokens(_ s: String) -> [String] {
-        s.lowercased().split { !$0.isLetter && !$0.isNumber && $0 != "'" }.map(String.init)
+        s.lowercased().split { !$0.isLetter && !$0.isNumber && $0 != "'" }.flatMap { run -> [String] in
+            guard run.contains(where: CJKText.isIdeograph) else { return [String(run)] }
+            var out: [String] = []
+            var latin = ""
+            for c in run {
+                if CJKText.isIdeograph(c) {
+                    if !latin.isEmpty { out.append(latin); latin = "" }
+                    out.append(String(c))
+                } else {
+                    latin.append(c)
+                }
+            }
+            return latin.isEmpty ? out : out + [latin]
+        }
     }
 }
 
@@ -151,10 +188,19 @@ final class Transcripts: ObservableObject {
         let name = Locale.current.localizedString(forLanguageCode: target.language.languageCode?.identifier ?? "") ?? target.identifier
         #if canImport(Speech)
         if #available(macOS 26, *) {
-            return (await SpeechTranscriber.supportedLocale(equivalentTo: target), name)
+            if let l = await SpeechTranscriber.supportedLocale(equivalentTo: target) { return (l, name) }
+            return (closest(to: target, in: await SpeechTranscriber.supportedLocales), name)
         }
         #endif
         return (nil, name)
+    }
+
+    /// The same language and script heard as it's spoken elsewhere, when a Mac's own region has none: Chinese set
+    /// up for Malaysia or Singapore is heard as Mainland China's.
+    nonisolated static func closest(to target: Locale, in supported: [Locale]) -> Locale? {
+        guard let code = target.language.languageCode else { return nil }
+        let same = supported.filter { $0.language.languageCode == code }
+        return same.first { $0.language.script == target.language.script } ?? same.first
     }
 
     /// The languages this Mac can hear, for Settings.
@@ -368,9 +414,13 @@ private enum SpeechReader {
             var words: [Transcript.Word] = []
             for try await result in transcriber.results {
                 for run in result.text.runs {
-                    guard let range = run.audioTimeRange else { continue }
                     let text = String(result.text[run.range].characters).trimmingCharacters(in: .whitespacesAndNewlines)
                     guard !text.isEmpty else { continue }
+                    guard let range = run.audioTimeRange else {
+                        // A Chinese full stop can come with no time of its own.
+                        if CJKText.isPunctuation(text), CJKText.isMark(text.first!), !words.isEmpty { words[words.count - 1].text += text }
+                        continue
+                    }
                     words.append(Transcript.Word(start: range.start.seconds, end: range.end.seconds, text: text))
                 }
             }
@@ -386,7 +436,7 @@ private enum SpeechReader {
         feed.finish()
         try await analyzer.finalizeAndFinishThroughEndOfInput()
         let words = try await collect.value.sorted { $0.start < $1.start }
-        return Transcript(words: words, language: locale.identifier)
+        return Transcript(words: Transcript.attachingPunctuation(words), language: locale.identifier)
     }
 
     /// A decoded chunk of sound as the buffer the recogniser reads.
