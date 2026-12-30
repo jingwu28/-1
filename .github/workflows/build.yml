@@ -3,7 +3,7 @@ name: 编译 Mac 版
 on:
   push:
     branches: ["claude/**", main]
-    paths-ignore: ["**.md", "docs/**"]
+    paths-ignore: ["**.md", "docs/**", "scripts/try-captions.py", ".github/workflows/captions.yml"]
   workflow_dispatch:
 
 permissions:
@@ -55,10 +55,6 @@ jobs:
           screencapture -x "$GITHUB_WORKSPACE/shots/main.png" || true
           # Still running, so it didn't crash on opening.
           pgrep -x Editroom
-      - name: 用中文朗读试一次字幕
-        continue-on-error: true
-        timeout-minutes: 8
-        run: python3 scripts/try-captions.py shots
       - uses: actions/upload-artifact@v4
         if: always()
         with:

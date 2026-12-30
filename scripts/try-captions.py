@@ -10,7 +10,7 @@ import sys
 import time
 import urllib.request
 
-OUT = pathlib.Path(sys.argv[1])
+OUT = pathlib.Path(sys.argv[1]).resolve()
 OUT.mkdir(parents=True, exist_ok=True)
 SAID = "大家好，欢迎来到我的频道。今天我们用 AI 来剪一条三十秒的短片，全程不用自己动手。你准备好了吗？"
 session = None
@@ -48,7 +48,7 @@ sound = OUT.parent / "speech.aiff"
 voices = subprocess.run(["say", "-v", "?"], capture_output=True, text=True).stdout
 chinese = [v for v in voices.splitlines() if "zh_CN" in v]
 say("voices:", [v.split("  ")[0] for v in chinese])
-voice = re.split(r"\s{2,}|\s+zh_CN", chinese[0])[0]
+voice = re.split(r"\s{2,}|\s+zh_CN", next((v for v in chinese if v.startswith("Tingting")), chinese[0]))[0]
 subprocess.run(["say", "-v", voice, "-o", str(sound), SAID], check=True, timeout=60)
 
 ask("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "try-captions", "version": "1"}})
@@ -66,8 +66,9 @@ for _ in range(12):
     time.sleep(10)
 say("said: ", SAID)
 say("heard:", heard)
-say("add:  ", tool("add_clip", asset_id=asset, track="A1", start=0)[:300])
-clip = re.search(r'"id"\s*:\s*"([^"]+)"', tool("get_project").split('"clips"', 1)[1]).group(1)
+added = tool("add_clip", asset_id=asset, track="A1", start=0)
+say("add:  ", added[:300])
+clip = re.search(r'"id"\s*:\s*"([^"]+)"', added).group(1)
 captions = tool("set_captions", 90, clip_ids=[clip])
 say("captions:", captions)
 for at in (1.0, 3.0, 5.0, 7.0):

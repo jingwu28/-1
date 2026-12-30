@@ -1,0 +1,40 @@
+name: 试中文字幕
+
+# Tries the newest build, without making another: the Mac reads Chinese aloud and the app captions it.
+on:
+  push:
+    branches: ["claude/**", main]
+    paths: ["scripts/try-captions.py", ".github/workflows/captions.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  captions:
+    runs-on: xcode-27
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: 下载最新编好的软件
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=$(gh run list --workflow build.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          gh run download "$run" --name MDSS-Studio --dir app
+          ditto -x -k app/MDSS-Studio.zip app
+      - name: 用中文朗读，加字幕
+        run: |
+          mkdir -p shots
+          open -n "app/MDSS Studio.app" --args -AppleLanguages "(zh-Hans)" -AppleLocale zh_CN
+          sleep 15
+          python3 scripts/try-captions.py shots
+          pgrep -x Editroom
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captions
+          path: shots
+          if-no-files-found: ignore
+          retention-days: 7
