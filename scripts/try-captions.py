@@ -14,6 +14,13 @@ OUT = pathlib.Path(sys.argv[1]).resolve()
 OUT.mkdir(parents=True, exist_ok=True)
 SAID = "大家好，欢迎来到我的频道。今天我们用 AI 来剪一条三十秒的短片，全程不用自己动手。你准备好了吗？"
 session = None
+
+
+def was_heard(answer):
+    # Not just any Chinese: "中文 speech can't be transcribed" is an answer too.
+    return "欢迎" in answer or "频道" in answer
+
+
 log = open(OUT / "captions.txt", "w", encoding="utf-8")
 
 
@@ -70,14 +77,14 @@ heard = ""
 for _ in range(3):
     try:
         heard = tool("get_transcript", 90, asset_id=asset)
-        if re.search(r"[一-鿿]", heard):
+        if was_heard(heard):
             break
     except Exception as e:
         heard = str(e)
     time.sleep(10)
 say("said: ", SAID)
 say("heard:", heard)
-if not re.search(r"[一-鿿]", heard):
+if not was_heard(heard):
     # This Mac can't hear speech: the words are given to the app as if it had, to see the captions themselves.
     say("--- NOT HEARD. The captions below are from made-up timings of the same words.")
     support = pathlib.Path.home() / "Library/Application Support/MDSS Studio"
