@@ -4,7 +4,7 @@ name: 试中文字幕
 on:
   push:
     branches: ["claude/**", main]
-    paths: ["scripts/try-captions.py", ".github/workflows/captions.yml"]
+    paths: ["scripts/try-captions.py", "scripts/speech-probe.swift", ".github/workflows/captions.yml"]
   workflow_dispatch:
 
 permissions:
