@@ -1,0 +1,47 @@
+name: 编译 Mac 版
+
+on:
+  push:
+    branches: ["claude/**", main]
+    paths-ignore: ["**.md", "docs/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: 选最新的 Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | grep -iv beta | sort -V | tail -1)"
+          xcodebuild -version
+      - name: 编译
+        run: |
+          set -o pipefail
+          xcodebuild -project Editroom.xcodeproj -scheme Editroom -configuration Release \
+            -destination 'generic/platform=macOS' -derivedDataPath build build 2>&1 | tee build.log \
+            | grep -E 'error:|BUILD (SUCCEEDED|FAILED)' || true
+          # Compiler errors as annotations, so they show on the commit.
+          grep -E '^/.*error:' build.log | sort -u | head -40 | sed -E "s#^$PWD/([^:]+):([0-9]+):[0-9]+: error: (.*)#::error file=\1,line=\2::\3#" || true
+          grep -q 'BUILD SUCCEEDED' build.log
+      - name: 打包
+        run: |
+          cd build/Build/Products/Release
+          codesign --verify --deep --strict Editroom-CN.app
+          plutil -p Editroom-CN.app/Contents/Info.plist | grep -E 'Identifier|Version|DisplayName'
+          ls Editroom-CN.app/Contents/Resources
+          ditto -c -k --keepParent Editroom-CN.app "$GITHUB_WORKSPACE/Editroom-CN.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Editroom-CN
+          path: Editroom-CN.zip
+          retention-days: 30

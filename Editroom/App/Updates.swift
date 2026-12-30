@@ -19,7 +19,8 @@ final class Updates: ObservableObject {
 
     /// Started a moment after launch, so a first-run prompt never holds up the editor window.
     func start() {
-        guard active, updater == nil else { return }
+        // This version has no feed of its own; the original's would replace it with the English one.
+        guard active, updater == nil, Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") != nil else { return }
         let u = SPUUpdater(hostBundle: .main, applicationBundle: .main, userDriver: driver, delegate: delegate)
         driver.updater = u
         do { try u.start() } catch { NSLog("Sparkle didn't start: \(error)"); return }
