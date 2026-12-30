@@ -194,13 +194,13 @@ final class AgentConnect: ObservableObject {
     // MARK: The program each app starts
 
     private var supportFolder: URL {
-        home.appendingPathComponent("Library/Application Support/Editroom/Agents", isDirectory: true)
+        home.appendingPathComponent("Library/Application Support/MDSS Studio/Agents", isDirectory: true)
     }
 
     /// A small script that starts Editroom's connection program, finding Editroom even if it has moved.
     /// `from` tells Editroom which app is calling (so a disconnected one can be turned away).
     static func launcherScript(from: String = "") -> String {
-        let binary = Bundle.main.executableURL?.path ?? "/Applications/Editroom.app/Contents/MacOS/Editroom"
+        let binary = Bundle.main.executableURL?.path ?? "/Applications/MDSS Studio.app/Contents/MacOS/Editroom"
         return """
         #!/bin/sh
         # Starts Editroom's connection for AI apps (Claude, ChatGPT's Codex).
@@ -209,7 +209,7 @@ final class AgentConnect: ObservableObject {
           found=$(/usr/bin/mdfind 'kMDItemCFBundleIdentifier == "\(editroomBundleID)"' | /usr/bin/head -n 1)
           [ -n "$found" ] && app="$found/Contents/MacOS/Editroom"
         fi
-        [ -x "$app" ] || app="/Applications/Editroom.app/Contents/MacOS/Editroom"
+        [ -x "$app" ] || app="/Applications/MDSS Studio.app/Contents/MacOS/Editroom"
         exec "$app" --mcp\(from.isEmpty ? "" : " --from \(from)")
 
         """
@@ -328,7 +328,7 @@ final class AgentConnect: ObservableObject {
         var manifest: [String: Any] = [
             "manifest_version": "0.3",
             "name": "editroom",
-            "display_name": "Editroom",
+            "display_name": "MDSS Studio",
             "version": Self.semver(version),
             "description": "Edit your videos in Editroom: cut, trim, arrange, grade, add titles and music.",
             "long_description": "Lets Claude edit in Editroom, the video editor on your Mac. Claude gets its own cursor in Editroom, so you can watch every edit, and each one can be undone. Editroom opens by itself when Claude needs it.",

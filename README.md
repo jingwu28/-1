@@ -1,3 +1,33 @@
+<p align="left"><img src="Editroom/Assets.xcassets/AppIcon.appiconset/icon_256x256.png" width="108" alt="MDSS Studio 图标"></p>
+
+# MDSS Studio
+
+Mac 上的中文视频剪辑软件，基于开源项目 [Editroom](https://github.com/robbietilton/Editroom) 1.7.2 修改。
+
+和原版相比：
+
+- **中文界面**：菜单、按钮、提示、设置和弹窗都是中文，跟随系统语言。
+- **中文字幕**：按标点和词语断句，不在词中间断开，字与字之间没有多余空格；中英混排正常。
+- **中文搜索**：可以搜索片段里说过的中文。
+- **与原版并存**：名称、图标和资料夹都是独立的，不会影响已安装的 Editroom。
+- **不自动更新**：新版本需要手动下载。
+
+## 安装
+
+1. 打开本仓库的 **Actions** 页面，点最新一次打勾的“编译 Mac 版”，在页面底部下载 **MDSS-Studio**。
+2. 解压后，把 **MDSS Studio** 拖进“应用程序”。
+3. 第一次打开时，macOS 会提示无法验证开发者。到“系统设置 › 隐私与安全性”最下方，点“仍要打开”。
+
+需要 macOS 14 或更新版本；自动字幕需要 macOS 26 或更新版本。
+
+中文文字都在 [`Editroom/Resources/zh-Hans.lproj/Localizable.strings`](Editroom/Resources/zh-Hans.lproj/Localizable.strings)，改等号右边即可。
+
+## 原作者与许可
+
+原版 Editroom 由 Wonder Assembly LLC 开发，采用 [MIT 许可](LICENSE)。本项目是独立修改版，与原作者没有从属关系。以下是原版说明。
+
+---
+
 <p align="left"><img src="docs/readme-icon.png" width="108" alt="Editroom icon"></p>
 
 # Editroom

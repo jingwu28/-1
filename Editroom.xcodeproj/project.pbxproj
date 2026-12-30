@@ -223,7 +223,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Editroom 中文版";
+				INFOPLIST_KEY_CFBundleDisplayName = "MDSS Studio";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.video";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -231,12 +231,12 @@
 					"@executable_path/../Frameworks",
 				);
 				MARKETING_VERSION = 1.7.2;
-				PRODUCT_BUNDLE_IDENTIFIER = "com.jingwu28.editroom-cn";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.mdssstudio.editor";
 				PRODUCT_MODULE_NAME = Editroom;
 				PRODUCT_NAME = Editroom;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
-				WRAPPER_NAME = "Editroom-CN.app";
+				WRAPPER_NAME = "MDSS Studio.app";
 			};
 			name = Debug;
 		};
@@ -256,7 +256,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Editroom 中文版";
+				INFOPLIST_KEY_CFBundleDisplayName = "MDSS Studio";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.video";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -264,12 +264,12 @@
 					"@executable_path/../Frameworks",
 				);
 				MARKETING_VERSION = 1.7.2;
-				PRODUCT_BUNDLE_IDENTIFIER = "com.jingwu28.editroom-cn";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.mdssstudio.editor";
 				PRODUCT_MODULE_NAME = Editroom;
 				PRODUCT_NAME = Editroom;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
-				WRAPPER_NAME = "Editroom-CN.app";
+				WRAPPER_NAME = "MDSS Studio.app";
 			};
 			name = Release;
 		};

@@ -36,12 +36,12 @@ jobs:
       - name: 打包
         run: |
           cd build/Build/Products/Release
-          codesign --verify --deep --strict Editroom-CN.app
-          plutil -p Editroom-CN.app/Contents/Info.plist | grep -E 'Identifier|Version|DisplayName'
-          ls Editroom-CN.app/Contents/Resources
-          ditto -c -k --keepParent Editroom-CN.app "$GITHUB_WORKSPACE/Editroom-CN.zip"
+          codesign --verify --deep --strict "MDSS Studio.app"
+          plutil -p "MDSS Studio.app/Contents/Info.plist" | grep -E 'Identifier|Version|BundleName|DisplayName|Localizations'
+          ls "MDSS Studio.app/Contents/Resources"
+          ditto -c -k --keepParent "MDSS Studio.app" "$GITHUB_WORKSPACE/MDSS-Studio.zip"
       - uses: actions/upload-artifact@v4
         with:
-          name: Editroom-CN
-          path: Editroom-CN.zip
+          name: MDSS-Studio
+          path: MDSS-Studio.zip
           retention-days: 30
