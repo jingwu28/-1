@@ -1,4 +1,4 @@
-<p align="left"><img src="Editroom/Assets.xcassets/AppIcon.appiconset/icon_256x256.png" width="108" alt="MDSS Studio 图标"></p>
+<p align="left"><img src="Editroom/Assets.xcassets/AppIcon.appiconset/icon_256x256@1x.png" width="108" alt="MDSS Studio 图标"></p>
 
 # MDSS Studio
 
