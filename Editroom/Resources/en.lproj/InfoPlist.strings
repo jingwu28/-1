@@ -1,0 +1,3 @@
+/* The name in the menu bar and the Finder. */
+CFBundleName = "MDSS Studio";
+CFBundleDisplayName = "MDSS Studio";
