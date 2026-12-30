@@ -4,6 +4,20 @@ import AppKit
 /// better on its grey than white does. Its colour can't be set here: the system paints it in the accent colour,
 /// which is a mid grey on the dark themes and a light one on Light (Assets › AccentColor).
 final class EditroomAlert: NSAlert {
+    /// In the app's language, whichever alert it is.
+    override var messageText: String {
+        get { super.messageText }
+        set { super.messageText = L(newValue) }
+    }
+
+    override var informativeText: String {
+        get { super.informativeText }
+        set { super.informativeText = L(newValue) }
+    }
+
+    @discardableResult
+    override func addButton(withTitle title: String) -> NSButton { super.addButton(withTitle: L(title)) }
+
     @discardableResult
     override func runModal() -> NSApplication.ModalResponse {
         // Clicks and keys still waiting from before it opened (made while an import kept the app busy, or the

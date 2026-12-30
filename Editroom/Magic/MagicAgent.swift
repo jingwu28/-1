@@ -315,6 +315,9 @@ final class MagicAgent: ObservableObject {
         When you're done, write one or two short sentences for the person: what you made or changed, and anything \
         you couldn't do and why. Plain words, no lists, no ids.
         """)
+        if let language = appLanguageName {
+            lines.append("They use Editroom in \(language). Write to them in it, and any title whose words they didn't give you.")
+        }
         return lines.joined(separator: "\n\n")
     }
 
@@ -458,7 +461,7 @@ final class MagicAgent: ObservableObject {
         log("MAGIC AI \(kind.rawValue) request \"\(request)\"")
         Task {
             guard await serverReady() else {
-                alert("Couldn't start Magic", "Editroom couldn't open its connection for \(kind.name).")
+                alert("Couldn't start Magic", String(localized: "Editroom couldn't open its connection for \(kind.name)."))
                 return done()
             }
             guard await signIn(kind, cli) else { return done() }
@@ -508,18 +511,18 @@ final class MagicAgent: ObservableObject {
         if await signedIn(kind, cli) { return true }
         if kind == .gemini { askToSignInToAntigravity(); return false }
         let ask = EditroomAlert()
-        ask.messageText = "Sign in to \(kind.name)"
+        ask.messageText = String(localized: "Sign in to \(kind.name)")
         ask.informativeText = kind == .claude
             ? "Magic uses Claude through Claude Code on this Mac, with your Claude plan. It needs signing in once, in your browser."
             : "Magic uses ChatGPT through Codex, which comes with the ChatGPT app, with your ChatGPT plan. It needs signing in once, in your browser."
         ask.addButton(withTitle: "Sign In")
         ask.addButton(withTitle: "Cancel")
         guard ask.runModal() == .alertFirstButtonReturn else { return false }
-        status = "Signing in to \(kind.name)"
+        status = String(localized: "Signing in to \(kind.name)")
         let out = await run(cli, kind == .claude ? ["auth", "login", "--claudeai"] : ["login"])
         guard !stopped else { return false }
         if await signedIn(kind, cli) { return true }
-        alert("\(kind.name) isn't signed in", out.isEmpty ? "Signing in didn't finish." : String(out.prefix(600)))
+        alert(String(localized: "\(kind.name) isn't signed in"), out.isEmpty ? "Signing in didn't finish." : String(out.prefix(600)))
         return false
     }
 
@@ -579,7 +582,7 @@ final class MagicAgent: ObservableObject {
     private func launch(_ kind: Kind, _ cli: URL, url: String, brief: String) {
         let fm = FileManager.default
         // An empty folder of its own, so the AI reads no project's settings or notes.
-        let folder = fm.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/Editroom/Magic", isDirectory: true)
+        let folder = fm.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/MDSS Studio/Magic", isDirectory: true)
         try? fm.createDirectory(at: folder, withIntermediateDirectories: true)
 
         let p = Process()
@@ -791,11 +794,11 @@ final class MagicAgent: ObservableObject {
         }
         if let failure, edits.isEmpty {
             log("MAGIC AI failure: \(failure) \(stderr.suffix(400))")
-            return alert("\(kind.name) couldn't make the edit", String(failure.prefix(600)))
+            return alert(String(localized: "\(kind.name) couldn't make the edit"), String(failure.prefix(600)))
         }
         if edits.isEmpty, code != 0 {
             log("MAGIC AI failure: exit \(code) \(stderr.suffix(400))")
-            return alert("\(kind.name) couldn't make the edit", String((stderr.isEmpty ? "It stopped (code \(code))." : stderr).suffix(600)))
+            return alert(String(localized: "\(kind.name) couldn't make the edit"), String((stderr.isEmpty ? "It stopped (code \(code))." : stderr).suffix(600)))
         }
         let said = lastMessage.trimmingCharacters(in: .whitespacesAndNewlines)
         // Played now, even from another app: it doesn't wait to be watched (the Dock icon bounces to say so).
@@ -815,7 +818,7 @@ final class MagicAgent: ObservableObject {
     private func signInAgain(_ kind: Kind) {
         if kind == .gemini { return askToSignInToAntigravity() }
         let ask = EditroomAlert()
-        ask.messageText = "Sign in to \(kind.name) again"
+        ask.messageText = String(localized: "Sign in to \(kind.name) again")
         ask.informativeText = kind == .claude
             ? "Claude Code's sign-in on this Mac has expired. Sign in again in your browser, and Magic will try your request again."
             : "Codex's sign-in on this Mac has expired. Sign in again in your browser, and Magic will try your request again."
@@ -826,14 +829,14 @@ final class MagicAgent: ObservableObject {
         let retry = lastRun
         running = true
         stopped = false
-        status = "Signing in to \(kind.name)"
+        status = String(localized: "Signing in to \(kind.name)")
         Task {
             let out = await run(cli, kind == .claude ? ["auth", "login", "--claudeai"] : ["login"])
             running = false
             status = nil
             guard !stopped else { return }
             guard await signedIn(kind, cli) else {
-                return alert("\(kind.name) isn't signed in", out.isEmpty ? "Signing in didn't finish." : String(out.prefix(600)))
+                return alert(String(localized: "\(kind.name) isn't signed in"), out.isEmpty ? "Signing in didn't finish." : String(out.prefix(600)))
             }
             log("MAGIC AI signed in again; asking again")
             if let retry, retry.kind == kind, let model {
@@ -846,7 +849,7 @@ final class MagicAgent: ObservableObject {
     private func reveal(_ kind: Kind, _ edits: [MagicEdit], _ said: String) {
         guard !stopped else { return }
         guard let model, !edits.isEmpty else {
-            note = Note(agent: kind, text: said.isEmpty ? "\(kind.name) didn't change anything." : said, changed: false, detail: noteDetail)
+            note = Note(agent: kind, text: said.isEmpty ? String(localized: "\(kind.name) didn't change anything.") : said, changed: false, detail: noteDetail)
             return
         }
         // Played onto the timeline as it is now (in case it changed while the AI was thinking).

@@ -1224,7 +1224,7 @@ final class TimelineCanvas: NSView {
                 menu.addItem(ActionItem("Reverse as Group", enabled: model.canReverseAsGroup) { model.reverseSelection(asGroup: true) })
             }
             if h.clip.playsSource {
-                let speed = NSMenuItem(title: "Speed", action: nil, keyEquivalent: "")
+                let speed = NSMenuItem(title: L("Speed"), action: nil, keyEquivalent: "")
                 let sub = NSMenu()
                 sub.autoenablesItems = false
                 for pct in [25, 50, 100, 200, 400, 800, 1600, 3000] {
@@ -1237,7 +1237,7 @@ final class TimelineCanvas: NSView {
             if h.clip.kind != .audio {
                 let project = model.project
                 func transitionMenu(_ title: String, into clip: Clip) -> NSMenuItem {
-                    let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+                    let item = NSMenuItem(title: L(title), action: nil, keyEquivalent: "")
                     let sub = NSMenu()
                     sub.autoenablesItems = false
                     sub.addItem(ActionItem("None", checked: clip.transitionIn == nil) { model.setTransition(into: clip.id, nil) })
@@ -1278,11 +1278,11 @@ final class TimelineCanvas: NSView {
             menu.addItem(.separator())
             let groups = Set(model.project.clips.filter { model.selection.contains($0.id) }.map { $0.linkID ?? $0.id }).count
             menu.addItem(ActionItem("Copy Properties", enabled: model.canCopyProperties) { model.copyProperties() })
-            menu.addItem(ActionItem(groups > 1 ? "Paste Properties to \(groups) Clips" : "Paste Properties", enabled: model.canPasteProperties) { model.pasteProperties() })
+            menu.addItem(ActionItem(groups > 1 ? String(localized: "Paste Properties to \(groups) Clips") : "Paste Properties", enabled: model.canPasteProperties) { model.pasteProperties() })
             if h.clip.kind != .audio {
                 menu.addItem(ActionItem("Copy Grade", enabled: model.canCopyGrade) { model.copyGrade() })
                 let count = model.project.clips.filter { model.selection.contains($0.id) && $0.kind != .audio }.count
-                menu.addItem(ActionItem(count > 1 ? "Paste Grade to \(count) Clips" : "Paste Grade", enabled: model.canPasteGrade) { model.pasteGrade() })
+                menu.addItem(ActionItem(count > 1 ? String(localized: "Paste Grade to \(count) Clips") : "Paste Grade", enabled: model.canPasteGrade) { model.pasteGrade() })
             }
             if h.clip.kind == .video, let asset = model.project.asset(h.clip.assetID ?? UUID()) {
                 menu.addItem(.separator())
@@ -1504,7 +1504,7 @@ final class TimelineCanvas: NSView {
 
         // An empty timeline says how to fill it, across V1.
         if project.clips.isEmpty, ghosts.isEmpty, let v1 = project.videoTracks.first, let band = layout.band(for: v1.id) {
-            let hint = NSAttributedString(string: "Drag media here, or double-click it in the library", attributes: Self.hintAttrs)
+            let hint = NSAttributedString(string: L("Drag media here, or double-click it in the library"), attributes: Self.hintAttrs)
             let size = hint.size()
             let y = ruler + band.y - view.scrollY + (band.height - size.height) / 2
             hint.draw(at: CGPoint(x: (bounds.width - size.width) / 2, y: y))
@@ -1727,9 +1727,9 @@ final class TimelineCanvas: NSView {
     private func drawCaptions(_ ctx: CGContext, lane: CGRect, dim: Bool) {
         let blocks = shownCaptions
         if blocks.isEmpty {
-            let note = model.captionsWaiting ? "Listening for what's said…"
-                : Transcripts.shared.unsupportedLanguage.map { "\($0) speech can't be transcribed on this Mac yet" }
-                ?? "No speech heard in the captioned clips"
+            let note = model.captionsWaiting ? L("Listening for what's said…")
+                : Transcripts.shared.unsupportedLanguage.map { String(localized: "\($0) speech can't be transcribed on this Mac yet") }
+                ?? L("No speech heard in the captioned clips")
             let hint = NSAttributedString(string: note, attributes: Self.hintAttrs)
             hint.draw(at: CGPoint(x: 12, y: lane.midY - hint.size().height / 2))
             return
@@ -2025,16 +2025,16 @@ final class TimelineCanvas: NSView {
                 switch c.kind {
                 case .text:
                     let s = c.text.string.replacingOccurrences(of: "\n", with: " ")
-                    return s.isEmpty ? "Text" : s
-                case .solid: return "Solid"
-                default: return asset?.name ?? "Missing"
+                    return s.isEmpty ? L("Text") : s
+                case .solid: return L("Solid")
+                default: return asset?.name ?? L("Missing")
                 }
             }()
             if c.kind == .audio, let file = c.assetID.flatMap({ model.media.runtimes[$0] }), file.recordings.count > 1 {
                 label += "  ·  " + file.recordingName(file.recording(of: c))
             }
-            if c.isFreeze { label += "   Freeze" } else if abs(c.speed - 1) > 0.001 { label += "   \(Int((c.speed * 100).rounded()))%" }
-            if c.isReversed { label += "   Reversed" }
+            if c.isFreeze { label += "   " + L("Freeze") } else if abs(c.speed - 1) > 0.001 { label += "   \(Int((c.speed * 100).rounded()))%" }
+            if c.isReversed { label += "   " + L("Reversed") }
             if c.kind == .audio, abs(c.gainDB) > 0.05 { label += "   " + formatDB(c.gainDB) }
             var lx = max(r.minX, 0) + 8
             if r.width > 36, c.fadeIn > 0 { lx = max(lx, fadeHandleX(c, r, fadeIn: true) + 10) }
@@ -2480,7 +2480,7 @@ struct MarkerPanel: View {
                             .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
-                    .help(tint.rawValue.capitalized)
+                    .help(L(tint.rawValue.capitalized))
                 }
                 Spacer()
                 Button { model.deleteMarker(id) } label: {

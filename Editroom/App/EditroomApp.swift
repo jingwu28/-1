@@ -179,9 +179,13 @@ enum AboutPanel {
             if let link { attributes[.link] = URL(string: link) }
             credits.append(NSAttributedString(string: text, attributes: attributes))
         }
-        add("Uses ")
+        add(L("Based on "))
+        add("Editroom", link: "https://github.com/robbietilton/Editroom")
+        add(L(" by Wonder Assembly LLC, under the MIT License."))
+        add("\n")
+        add(L("Uses "))
         add("FFmpeg", link: "https://ffmpeg.org")
-        add(", licensed under the ")
+        add(L(", licensed under the "))
         add("LGPL 2.1", link: "https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html")
         NSApp.orderFrontStandardAboutPanel(options: [.credits: credits])
         NSApp.activate()
@@ -207,33 +211,12 @@ struct EditroomApp: App {
     init() {
         // `--mcp`: a go-between for an AI agent, with no window. Never returns.
         MCPBridge.runIfRequested()
-        Self.carryOverFromCutAndPlay()
         SelfTest.runIfRequested()
         FormatCheck.runIfRequested()
     }
 
-    /// The app used to be called Cut and Play. Its settings and its Application Support folder
-    /// (recovery file, converted and reversed media) move over once, the first time Editroom runs.
-    private static func carryOverFromCutAndPlay() {
-        let defaults = UserDefaults.standard
-        if let id = Bundle.main.bundleIdentifier,
-           defaults.persistentDomain(forName: id)?.isEmpty ?? true,
-           let old = defaults.persistentDomain(forName: "com.wonderassembly.CutAndPlay"), !old.isEmpty {
-            defaults.setPersistentDomain(old, forName: id)
-        }
-        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        let old = support.appendingPathComponent("CutAndPlay", isDirectory: true)
-        let new = support.appendingPathComponent("Editroom", isDirectory: true)
-        if FileManager.default.fileExists(atPath: old.path), !FileManager.default.fileExists(atPath: new.path) {
-            try? FileManager.default.moveItem(at: old, to: new)
-            let recovery = new.appendingPathComponent("Recovery")
-            try? FileManager.default.moveItem(at: recovery.appendingPathComponent("Untitled.cutplay"),
-                                              to: recovery.appendingPathComponent("Untitled.room"))
-        }
-    }
-
     var body: some Scene {
-        Window("Editroom", id: "main") {
+        Window("MDSS Studio", id: "main") {
             WindowRoot(workspace: workspace)
                 .frame(minWidth: 1080, minHeight: 680)
         }
@@ -242,7 +225,7 @@ struct EditroomApp: App {
         .commands {
             CommandGroup(replacing: .appInfo) {
                 Button("About Editroom") { AboutPanel.show() }
-                Button("Check for Updates…") { Updates.shared.check() }
+                Button("Check for Updates…") { Updates.shared.check() }.disabled(!Updates.shared.running)
             }
             CommandGroup(replacing: .newItem) {
                 Button("New") { model.newProject() }.keyboardShortcut(keys.menu(.new))
@@ -318,7 +301,7 @@ struct EditroomApp: App {
                 Divider()
                 Button("Add Text") { model.addAtPlayhead(.text) }.keyboardShortcut(keys.menu(.addText))
                 Button("Add Solid") { model.addAtPlayhead(.solid) }
-                Button(model.captionsMenuTitle) { model.captionsFromMenu() }
+                Button(L(model.captionsMenuTitle)) { model.captionsFromMenu() }
                     .disabled(!model.canCaption)
                 Divider()
                 Button("Add Video Track") { model.addTrack(.video) }
@@ -353,7 +336,7 @@ struct EditroomApp: App {
                 Toggle("Loop Playback", isOn: bind(\.loop)).keyboardShortcut(keys.menu(.loop))
                 Menu("Playback Speed") {
                     ForEach(EditorModel.playbackSpeeds, id: \.self) { speed in
-                        Toggle(speed == 1 ? "1× (Normal)" : EditorModel.speedLabel(speed),
+                        Toggle(speed == 1 ? L("1× (Normal)") : EditorModel.speedLabel(speed),
                                isOn: Binding(get: { model.playbackSpeed == speed }, set: { _ in model.setPlaybackSpeed(speed) }))
                     }
                 }

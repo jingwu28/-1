@@ -32,7 +32,7 @@ enum LocalCaptions {
         model.amendLastStep { $0.addCaptions(targets) }
         let count = model.captionBlocks.count
         return count == 0 ? "Added a caption track, but no speech was heard in the cut."
-            : "Captioned what's said: \(count) caption\(count == 1 ? "" : "s")."
+            : String(localized: "Captioned what's said: \(count) caption\(count == 1 ? "" : "s").")
     }
 
     static func removes(_ request: String) -> Bool {
@@ -63,8 +63,8 @@ enum LocalCaptions {
         let count = CaptionLayout.blocks(after, transcript: transcript).count
         let edits: [MagicEdit] = [.change(targets.first, "Captions") { $0.addCaptions(targets) }]
         let said = count == 0
-            ? "Added a caption track, but no speech was heard in \(targets.count == 1 ? "that clip" : "those clips")."
-            : "Captioned what's said: \(count) caption\(count == 1 ? "" : "s") on the caption track."
+            ? String(localized: "Added a caption track, but no speech was heard in \(targets.count == 1 ? "that clip" : "those clips").")
+            : String(localized: "Captioned what's said: \(count) caption\(count == 1 ? "" : "s") on the caption track.")
         return LocalPointed.Outcome(plan: MCPDraft.plan(base: p, edits: edits), said: said)
     }
 }

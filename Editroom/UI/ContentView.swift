@@ -361,13 +361,13 @@ struct MagicButton: View {
             if let stage = state.stage {
                 // What it's doing right now, while the thinking show runs; the swarm says "Editing".
                 if stage != "Editing", let doing = state.activity { return Self.sentence(doing) }
-                return stage
+                return L(stage)
             }
             guard let s = ai.status else { return nil }
-            if let name = ai.agent?.name, s.hasPrefix("\(name) is ") { return Self.sentence(String(s.dropFirst(name.count + 4))) }
+            if let name = ai.agent?.name, s.hasPrefix("\(name) is ") { return L(Self.sentence(String(s.dropFirst(name.count + 4)))) }
             return s
         }
-        return ai.ready ?? state.status ?? state.stage
+        return (ai.ready ?? state.status ?? state.stage).map { L($0) }
     }
     private static func sentence(_ s: String) -> String { s.prefix(1).uppercased() + s.dropFirst() }
     private static func clipped(_ s: String) -> String { s.count > 40 ? String(s.prefix(39)) + "…" : s }
@@ -392,7 +392,7 @@ struct MagicButton: View {
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Theme.text)
             }
-            Text(text)
+            Text(L(text))
                 .font(.system(size: 11.5, weight: .semibold))
                 .foregroundStyle(Theme.text)
         }

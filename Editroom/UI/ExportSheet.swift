@@ -41,7 +41,7 @@ struct ExportSheet: View {
             return ("\(item.0) (\(Int(s.width)) × \(Int(s.height)))", h)
         }
         let source = size(nil)
-        return [("Source (\(Int(source.width)) × \(Int(source.height)))", nil)] + scaled
+        return [(String(localized: "Source (\(Int(source.width)) × \(Int(source.height)))"), nil)] + scaled
     }
 
     private var isVideo: Bool { settings.format == .mp4 }
@@ -116,8 +116,8 @@ struct ExportSheet: View {
             }
             if let r = model.project.playRange {
                 row("Range") {
-                    SheetMenu(label: settings.rangeOnly ? "In to out · " + RangeReadout.length(r.end - r.start) : "Whole timeline", height: h) {
-                        Button("In to out · " + RangeReadout.length(r.end - r.start)) { settings.rangeOnly = true; player.load(model, project: settings.output(model.project)) }
+                    SheetMenu(label: settings.rangeOnly ? L("In to out") + " · " + RangeReadout.length(r.end - r.start) : "Whole timeline", height: h) {
+                        Button(L("In to out") + " · " + RangeReadout.length(r.end - r.start)) { settings.rangeOnly = true; player.load(model, project: settings.output(model.project)) }
                         Button("Whole timeline") { settings.rangeOnly = false; player.load(model, project: model.project) }
                     }
                 }
@@ -145,7 +145,7 @@ struct ExportSheet: View {
                 row("Shape") {
                     SheetMenu(label: settings.shape.label, height: h) {
                         ForEach(ExportSettings.Shape.allCases, id: \.self) { shape in
-                            Button(shape.label) {
+                            Button(L(shape.label)) {
                                 settings.shape = shape
                                 settings.reframe = CGPoint(x: 0.5, y: 0.5)
                             }
@@ -183,7 +183,7 @@ struct ExportSheet: View {
                             Divider()
                         }
                         ForEach(Self.loudnessTargets, id: \.0) { item in
-                            Button(item.0) {
+                            Button(L(item.0)) {
                                 settings.includeAudio = true
                                 settings.loudness = item.1
                             }
@@ -202,7 +202,7 @@ struct ExportSheet: View {
 
     private func row<C: View>(_ title: String, @ViewBuilder _ content: () -> C) -> some View {
         HStack(spacing: 0) {
-            Text(title)
+            Text(L(title))
                 .font(.system(size: 11.5))
                 .foregroundStyle(SheetStyle.label)
                 .frame(width: 84, alignment: .leading)
@@ -293,12 +293,12 @@ struct ExportSheet: View {
                     .foregroundStyle(SheetStyle.label)
             }
             VStack(alignment: .leading, spacing: 6) {
-                xmlSummaryLine("film", "\(p.videoTracks.count) video tracks · \(vClips) clips")
-                xmlSummaryLine("waveform", "\(p.audioTracks.count) audio tracks · \(aClips) clips")
+                xmlSummaryLine("film", String(localized: "\(p.videoTracks.count) video tracks · \(vClips) clips"))
+                xmlSummaryLine("waveform", String(localized: "\(p.audioTracks.count) audio tracks · \(aClips) clips"))
                 if p.clips.contains(where: { $0.recording != nil }) {
                     xmlSummaryLine("exclamationmark.triangle", "Recording choices aren't included: pick them again in the other app")
                 }
-                xmlSummaryLine("slider.horizontal.3", "Cuts, transforms, speed, dissolves, audio levels\(markers > 0 ? ", \(markers) markers" : "")")
+                xmlSummaryLine("slider.horizontal.3", L("Cuts, transforms, speed, dissolves, audio levels") + (markers > 0 ? ", " + String(localized: "\(markers) markers") : ""))
             }
             Spacer(minLength: 0)
             Text("Editroom-only effects (color grades, voice isolation, equalizers, speed ramps) don't transfer via XML.")
@@ -318,7 +318,7 @@ struct ExportSheet: View {
                 .font(.system(size: 11))
                 .foregroundStyle(SheetStyle.label)
                 .frame(width: 14)
-            Text(text)
+            Text(L(text))
                 .font(.system(size: 11.5))
                 .foregroundStyle(SheetStyle.text)
                 .lineLimit(2)
@@ -378,7 +378,7 @@ struct ExportSheet: View {
         panel.canChooseDirectories = true
         panel.canCreateDirectories = true
         panel.directoryURL = folder
-        panel.prompt = "Choose"
+        panel.prompt = L("Choose")
         if panel.runModal() == .OK, let url = panel.url { folder = url }
     }
 
@@ -395,8 +395,8 @@ struct ExportSheet: View {
         let url = folder.appendingPathComponent(clean + "." + settings.fileExtension)
         if FileManager.default.fileExists(atPath: url.path) {
             let alert = EditroomAlert()
-            alert.messageText = "Replace “\(url.lastPathComponent)”?"
-            alert.informativeText = "A file with this name already exists in \(folder.lastPathComponent)."
+            alert.messageText = String(localized: "Replace “\(url.lastPathComponent)”?")
+            alert.informativeText = String(localized: "A file with this name already exists in \(folder.lastPathComponent).")
             alert.addButton(withTitle: "Replace")
             alert.addButton(withTitle: "Cancel")
             guard alert.runModal() == .alertFirstButtonReturn else { return }
@@ -422,7 +422,7 @@ struct ExportSheet: View {
     private var footer: some View {
         HStack(spacing: 10) {
             if let failure {
-                Text(failure)
+                Text(L(failure))
                     .font(.system(size: 11.5))
                     .foregroundStyle(Color(hex: 0xFF7A6B))
                     .fixedSize(horizontal: false, vertical: true)
@@ -715,7 +715,7 @@ struct PillButton: View {
 
     var body: some View {
         Button(action: action) {
-            Text(title)
+            Text(L(title))
                 .font(.system(size: 11.5, weight: .semibold))
                 .foregroundStyle(prominent ? Theme.onText : Theme.text)
                 .padding(.horizontal, large ? 18 : 15)
@@ -764,7 +764,7 @@ private struct SheetMenu<Content: View>: View {
                 if let symbol {
                     Image(systemName: symbol).font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.accent)
                 }
-                Text(label).font(.system(size: 11.5, weight: .medium)).foregroundStyle(SheetStyle.text).lineLimit(1)
+                Text(L(label)).font(.system(size: 11.5, weight: .medium)).foregroundStyle(SheetStyle.text).lineLimit(1)
                 Spacer(minLength: 4)
                 Image(systemName: "chevron.down").font(.system(size: 8.5, weight: .bold)).foregroundStyle(SheetStyle.text.opacity(0.85))
             }
