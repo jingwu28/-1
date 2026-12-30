@@ -40,6 +40,23 @@ jobs:
           plutil -p "MDSS Studio.app/Contents/Info.plist" | grep -E 'Identifier|Version|BundleName|DisplayName|Localizations'
           ls "MDSS Studio.app/Contents/Resources"
           ditto -c -k --keepParent "MDSS Studio.app" "$GITHUB_WORKSPACE/MDSS-Studio.zip"
+      - name: 用中文打开一次
+        run: |
+          cd build/Build/Products/Release
+          test -s "MDSS Studio.app/Contents/Resources/zh-Hans.lproj/Localizable.strings"
+          mkdir -p "$GITHUB_WORKSPACE/shots"
+          open -n "MDSS Studio.app" --args -AppleLanguages "(zh-Hans)" -AppleLocale zh_CN
+          sleep 20
+          screencapture -x "$GITHUB_WORKSPACE/shots/main.png" || true
+          # Still running, so it didn't crash on opening.
+          pgrep -x Editroom
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: shots
+          if-no-files-found: ignore
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: MDSS-Studio
