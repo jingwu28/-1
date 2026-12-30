@@ -22,13 +22,22 @@ jobs:
       - name: 检查中文翻译
         run: python3 scripts/check-chinese.py
   build:
-    # Scene search uses macOS 27, so it needs Xcode 27 to build.
-    runs-on: xcode-27
+    # Several kinds of Mac, since GitHub is sometimes out of one. xcode-27 makes the complete app; the
+    # others leave out the scene keywords that need macOS 27.
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [xcode-27, macos-26, macos-15, macos-26-intel]
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: Xcode 版本
-        run: xcodebuild -version
+        run: |
+          if [ "${{ matrix.mac }}" != xcode-27 ]; then
+            sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | grep -viE 'beta|candidate' | sort -V | tail -1)"
+          fi
+          xcodebuild -version
       - name: 编译
         run: |
           set -o pipefail
@@ -58,12 +67,12 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: screenshots
+          name: screenshots-${{ matrix.mac }}
           path: shots
           if-no-files-found: ignore
           retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
-          name: MDSS-Studio
+          name: MDSS-Studio-${{ matrix.mac }}
           path: MDSS-Studio.zip
           retention-days: 30

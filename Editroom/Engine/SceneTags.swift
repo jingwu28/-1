@@ -316,7 +316,8 @@ final class SceneTagStore: ObservableObject {
     /// Up to a dozen keywords for a frame from Apple's on-device model (macOS 27 with Apple Intelligence
     /// that can see images); nil where it can't.
     nonisolated static func describe(_ image: CGImage) async -> [String]? {
-        #if canImport(FoundationModels)
+        // Xcode 27 or later: earlier ones don't have macOS 27's part of FoundationModels.
+        #if canImport(FoundationModels) && compiler(>=6.4)
         if #available(macOS 27.0, *) {
             let model = SystemLanguageModel.default
             guard model.isAvailable, model.capabilities.contains(.vision) else { return nil }
